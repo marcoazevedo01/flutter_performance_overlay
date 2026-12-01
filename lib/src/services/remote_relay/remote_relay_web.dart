@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../performance_monitor_service.dart';
@@ -128,7 +129,10 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
           : RelayConnectionStatus.connecting,
     );
     try {
-      final uri = RemoteRelayProtocol.buildUri(relayUrl);
+      final uri = RemoteRelayProtocol.buildUri(
+        relayUrl,
+        requireTlsForRemote: kReleaseMode,
+      );
       final ws = _webSocketConstructor.callAsConstructor<JSObject>(uri.toString().toJS);
       _socket = ws;
 
@@ -170,6 +174,8 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
 
       ws['onclose'] = ((JSAny? _) => _onDisconnected()).toJS;
       ws['onerror'] = ((JSAny? _) => _onDisconnected()).toJS;
+    } on ArgumentError {
+      _setStatus(RelayConnectionStatus.disconnected);
     } catch (_) {
       _scheduleReconnect();
     }

@@ -17,6 +17,34 @@ void main() {
       expect(uri.queryParameters.containsKey('key'), isFalse);
     });
 
+    test('buildUri rejects non-ws schemes and non-loopback ws:// when requireTlsForRemote is true', () {
+      expect(
+        () => RemoteRelayProtocol.buildUri('https://socket.example.com/perf-ws'),
+        throwsArgumentError,
+      );
+      expect(
+        () => RemoteRelayProtocol.buildUri(
+          'ws://socket.example.com/perf-ws',
+          requireTlsForRemote: true,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        RemoteRelayProtocol.buildUri(
+          'ws://127.0.0.1:8080/perf-ws',
+          requireTlsForRemote: true,
+        ).scheme,
+        'ws',
+      );
+      expect(
+        RemoteRelayProtocol.buildUri(
+          'wss://socket.example.com/perf-ws',
+          requireTlsForRemote: true,
+        ).scheme,
+        'wss',
+      );
+    });
+
     test('buildAuthPayload builds auth frame for authToken or relayKey', () {
       expect(
         RemoteRelayProtocol.buildAuthPayload(authToken: 'jwt.abc.def'),
@@ -85,6 +113,28 @@ void main() {
       expect(sanitized, contains('123.456.789-00'));
       expect(sanitized, contains('12.345.678/0001-99'));
       expect(sanitized, contains('[REDACTED]'));
+    });
+
+    test('sanitizeText redacts cookies, jwt, private keys and preserves non-secret query params', () {
+      const sample =
+          'Cookie: session=xyz; foo=bar\n'
+          'Set-Cookie: sid=secret99; HttpOnly\n'
+          'GET /callback?token=tok999&jwt=jwt123&page=2\n'
+          '-----BEGIN RSA PRIVATE KEY-----\nMIIBOgIBAAJBAL\n-----END RSA PRIVATE KEY-----';
+
+      final sanitized = PerformanceMonitorService.sanitizeText(sample);
+
+      expect(sanitized, isNot(contains('session=xyz')));
+      expect(sanitized, isNot(contains('sid=secret99')));
+      expect(sanitized, isNot(contains('tok999')));
+      expect(sanitized, isNot(contains('jwt123')));
+      expect(sanitized, isNot(contains('MIIBOgIBAAJBAL')));
+      expect(sanitized, contains('&page=2'));
+      expect(sanitized, contains('[REDACTED PRIVATE KEY]'));
+      expect(
+        PerformanceMonitorService.sanitizeRoute('/reset?token=secret&step=1'),
+        '/reset?token=[REDACTED]&step=1',
+      );
     });
 
     test('sanitizeText truncates payloads over 8192 characters even when redact is false', () {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../performance_monitor_service.dart';
@@ -123,7 +124,10 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
           : RelayConnectionStatus.connecting,
     );
     try {
-      final uri = RemoteRelayProtocol.buildUri(relayUrl);
+      final uri = RemoteRelayProtocol.buildUri(
+        relayUrl,
+        requireTlsForRemote: kReleaseMode,
+      );
       final headers = (!isInspector && relayKey != null && relayKey!.isNotEmpty)
           ? {'x-perf-key': relayKey!}
           : null;
@@ -170,6 +174,8 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
         onError: (_) => _onDisconnected(),
         cancelOnError: true,
       );
+    } on ArgumentError {
+      _setStatus(RelayConnectionStatus.disconnected);
     } catch (_) {
       _scheduleReconnect();
     } finally {

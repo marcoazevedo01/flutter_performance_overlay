@@ -15,7 +15,32 @@ abstract final class RemoteRelayProtocol {
     buffer.add(payload);
   }
 
-  static Uri buildUri(String relayUrl) => Uri.parse(relayUrl);
+  static bool isLoopbackHost(String host) {
+    final normalized = host.toLowerCase();
+    return normalized == 'localhost' ||
+        normalized == '127.0.0.1' ||
+        normalized == '::1' ||
+        normalized == '[::1]';
+  }
+
+  static Uri buildUri(String relayUrl, {bool requireTlsForRemote = false}) {
+    final uri = Uri.parse(relayUrl);
+    if (uri.scheme != 'wss' && uri.scheme != 'ws') {
+      throw ArgumentError.value(
+        relayUrl,
+        'relayUrl',
+        'Esquema WebSocket inválido (use wss:// ou ws:// local).',
+      );
+    }
+    if (requireTlsForRemote && uri.scheme == 'ws' && !isLoopbackHost(uri.host)) {
+      throw ArgumentError.value(
+        relayUrl,
+        'relayUrl',
+        'Conexões remotas em release exigem wss://.',
+      );
+    }
+    return uri;
+  }
 
   static Map<String, dynamic>? buildAuthPayload({
     String? relayKey,

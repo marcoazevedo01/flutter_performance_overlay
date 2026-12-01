@@ -15,6 +15,7 @@ import 'performance_diagnostics.dart';
 import 'performance_service_extensions.dart';
 import 'rebuild_tracker.dart';
 import 'remote_relay/remote_relay.dart';
+import 'remote_relay/remote_relay_protocol.dart';
 import 'route_observer.dart';
 import 'telemetry_bridge/telemetry_bridge.dart';
 
@@ -218,6 +219,20 @@ class PerformanceMonitorService {
     }
 
     if (normalizedUrl != null) {
+      try {
+        RemoteRelayProtocol.buildUri(
+          normalizedUrl,
+          requireTlsForRemote: kReleaseMode,
+        );
+      } catch (e) {
+        assert(() {
+          debugPrint('[PerformanceMonitorService] remoteRelayUrl rejeitada: $e');
+          return true;
+        }());
+        _remoteRelayUrl = null;
+        _remoteRelayKey = null;
+        return;
+      }
       _remoteRelay = PerformanceRemoteRelay(
         relayUrl: normalizedUrl,
         relayKey: normalizedKey,
@@ -402,7 +417,7 @@ class PerformanceMonitorService {
     final now = DateTime.now();
 
     // 1. Rota Atual e Rebuilds
-    final currentRoute = PerformanceRouteObserver().currentRoute;
+    final currentRoute = _safeCurrentRoute;
     final totalRebuilds = PerformanceRebuildTracker().totalRebuilds;
 
     // 2. Memória RAM, Taxa ΔRAM e ΔRota
@@ -578,22 +593,32 @@ class PerformanceMonitorService {
     r'(authorization\s*[:=]\s*(?:basic\s+|bearer\s+)?)([^\s,;}\x22\x27]+)',
     caseSensitive: false,
   );
+  static final _reCookieHeader = RegExp(
+    r'((?:set-)?cookie\s*[:=]\s*)([^\r\n]+)',
+    caseSensitive: false,
+  );
+  static final _rePrivateKey = RegExp(
+    r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----',
+    caseSensitive: false,
+  );
   static final _reQuotedSecret = RegExp(
-    r'([\x22\x27](?:access_?token|refresh_?token|auth_?token|token|senha|password|secret|api_?key|x-perf-key)[\x22\x27]\s*:\s*[\x22\x27])([^\x22\x27]*)([\x22\x27])',
+    r'([\x22\x27](?:access_?token|refresh_?token|auth_?token|session_?id|token|jwt|senha|password|secret|api_?key|x-perf-key|x-amz-signature|signature)[\x22\x27]\s*:\s*[\x22\x27])([^\x22\x27]*)([\x22\x27])',
     caseSensitive: false,
   );
   static final _rePlainSecret = RegExp(
-    r'(\b(?:access_?token|refresh_?token|auth_?token|token|senha|password|secret|api_?key|x-perf-key)\s*[:=]\s*)(?!\[REDACTED)(?![\x22\x27])([^\s,;\}\]\x22\x27]+)',
+    r'(\b(?:access_?token|refresh_?token|auth_?token|session_?id|token|jwt|senha|password|secret|api_?key|x-perf-key|x-amz-signature|signature)\s*[:=]\s*)(?!\[REDACTED)(?![\x22\x27])([^\s,;&\}\]\x22\x27]+)',
     caseSensitive: false,
   );
 
-  /// Redige tokens e senhas (quando [redact] é true) e trunca mensagens longas para envio seguro.
+  /// Redige tokens, cookies, chaves privadas e senhas (quando [redact] é true) e trunca mensagens longas.
   @visibleForTesting
   static String sanitizeText(String input, {bool redact = true}) {
     var out = input;
     if (redact) {
+      out = out.replaceAll(_rePrivateKey, '[REDACTED PRIVATE KEY]');
       out = out.replaceAll(_reBearer, 'Bearer [REDACTED]');
       out = out.replaceAllMapped(_reAuthHeader, (m) => '${m[1]}[REDACTED]');
+      out = out.replaceAllMapped(_reCookieHeader, (m) => '${m[1]}[REDACTED]');
       out = out.replaceAllMapped(_reQuotedSecret, (m) => '${m[1]}[REDACTED]${m[3]}');
       out = out.replaceAllMapped(_rePlainSecret, (m) => '${m[1]}[REDACTED]');
     }
@@ -601,6 +626,18 @@ class PerformanceMonitorService {
       out = '${out.substring(0, 8192)}... [truncated]';
     }
     return out;
+  }
+
+  /// Redige parâmetros sensíveis na query string da rota antes de exportar telemetria.
+  @visibleForTesting
+  static String sanitizeRoute(String route) {
+    if (!route.contains('?')) return route;
+    return sanitizeText(route, redact: true);
+  }
+
+  String get _safeCurrentRoute {
+    final raw = PerformanceRouteObserver().currentRoute;
+    return sanitizeLogs ? sanitizeRoute(raw) : raw;
   }
 
   /// Registra manualmente uma mensagem de log no buffer circular do serviço.
@@ -611,7 +648,7 @@ class PerformanceMonitorService {
     }
     _capturedLogs.add({
       'timestamp': DateTime.now().toIso8601String(),
-      'route': PerformanceRouteObserver().currentRoute,
+      'route': _safeCurrentRoute,
       'message': sanitizeText(message, redact: sanitizeLogs),
     });
   }
@@ -697,7 +734,7 @@ class PerformanceMonitorService {
     }
     _capturedErrors.add({
       'timestamp': DateTime.now().toIso8601String(),
-      'route': PerformanceRouteObserver().currentRoute,
+      'route': _safeCurrentRoute,
       'error': sanitizeText(error, redact: sanitizeLogs),
       'stackTrace': sanitizeText(stackTrace, redact: sanitizeLogs),
     });
