@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io' show File, FileMode;
+import 'dart:math';
 import 'dart:ui' show ErrorCallback, PlatformDispatcher;
 import 'memory_reader/memory_reader.dart';
 import 'package:flutter/foundation.dart';
@@ -154,6 +155,17 @@ class PerformanceMonitorService {
   /// Extensões nativas registradas na Dart VM Service (se habilitado).
   PerformanceServiceExtensions? get serviceExtensions => _serviceExtensions;
 
+  /// Gera um identificador de instância criptograficamente seguro (12 bytes aleatórios).
+  static String generateInstanceId({String prefix = 'app'}) {
+    final cleanedPrefix = prefix.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_').trim();
+    final safePrefix = cleanedPrefix.isEmpty ? 'app' : cleanedPrefix;
+    final rng = Random.secure();
+    final hex = List<int>.generate(12, (_) => rng.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${safePrefix}_$hex';
+  }
+
   PerformanceMonitorService({
     this.windowFrameSize = 60,
     this.refreshInterval = const Duration(milliseconds: 500),
@@ -172,8 +184,7 @@ class PerformanceMonitorService {
     String? remoteRelayKey,
     this.sanitizeLogs = true,
   }) {
-    this.instanceId = instanceId ??
-        '${DateTime.now().microsecondsSinceEpoch}_${identityHashCode(this)}';
+    this.instanceId = instanceId ?? generateInstanceId(prefix: appName);
     _lagDetector = EventLoopLagDetector(
       interval: const Duration(milliseconds: 200),
     );

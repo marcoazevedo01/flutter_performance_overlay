@@ -124,31 +124,27 @@ minhaApi.enviarTelemetria(finalChunk);
 
 ### 4. Relay Remoto Seguro, Conexão Pós-Login & Sanitização de Logs
 
-Para conectar o app a um relay WebSocket privado (`/perf-ws`) sem expor chaves na URL, mantendo o overlay visual oculto em `--release` (modo *headless*) e redigindo automaticamente tokens/senhas nos logs (`sanitizeLogs: true` por padrão):
+Use o preset `PerformanceOverlayConfig.remote(...)` (veja o guia completo em [docs/integration_contract.md](docs/integration_contract.md)) para manter um contrato único entre apps clientes e painéis inspetores — overlay visual oculto em `--release`, conexão automática pós-login/logout, `wss://` obrigatório em release e sanitização ativa por padrão:
 
 ```dart
 const perfRelayKey = String.fromEnvironment('PERF_RELAY_KEY');
-final isLoggedIn = usuarioAtual != null;
+final meuInstanceIdSessao = PerformanceMonitorService.generateInstanceId(prefix: 'meuapp');
 
 PerformanceOverlayWidget(
-  config: PerformanceOverlayConfig(
-    enabled: kDebugMode || kProfileMode, // Oculta badge visual em release, mantendo relay ativo
-    enableDevBridge: kDebugMode, // Restrito a localhost/127.0.0.1
-    sanitizeLogs: true, // Redige Bearer, Authorization, tokens, senhas, secret, apiKey e x-perf-key
+  config: PerformanceOverlayConfig.remote(
     appName: 'MeuApp',
     instanceId: meuInstanceIdSessao,
     userName: usuarioAtual?.nome,
-    // Conecta somente após o login e desconecta automaticamente ao voltar para null no logout
-    remoteRelayUrl: (isLoggedIn && perfRelayKey.isNotEmpty)
-        ? 'wss://socket.exemplo.com/perf-ws'
-        : null,
-    remoteRelayKey: (isLoggedIn && perfRelayKey.isNotEmpty) ? perfRelayKey : null,
+    relayUrl: 'wss://socket.exemplo.com/perf-ws',
+    relayKey: perfRelayKey,
+    // Conecta somente após o login e desconecta automaticamente no logout
+    connectRelay: usuarioAtual != null,
   ),
   child: child!,
 );
 ```
 
-No painel inspetor (ex.: dashboard de suporte), use `isInspector: true` e `excludeInstanceId` para listar e capturar outras sessões sem exibir a própria instância do painel:
+No painel inspetor (ex.: dashboard de suporte), use `isInspector: true`, `excludeInstanceId` (ou `excludeMonitor`) e o callback tipado `onTypedInstancesUpdated` (`List<RemoteInstanceInfo>`):
 
 ```dart
 final relay = PerformanceRemoteRelay(
@@ -156,7 +152,7 @@ final relay = PerformanceRemoteRelay(
   isInspector: true,
   authToken: jwtSuporte,
   excludeInstanceId: meuInstanceIdSessao,
-  onInstancesUpdated: (instances) => atualizarLista(instances),
+  onTypedInstancesUpdated: (List<RemoteInstanceInfo> instances) => atualizarLista(instances),
   onChunkReceived: (chunk) => processarTelemetria(chunk),
 )..connect();
 ```

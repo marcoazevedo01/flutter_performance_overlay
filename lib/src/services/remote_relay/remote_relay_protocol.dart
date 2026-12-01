@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../models/remote_instance_info.dart';
 import '../performance_monitor_service.dart';
 
 /// Estado atual da conexão com o servidor de relay remoto.
@@ -86,6 +87,7 @@ abstract final class RemoteRelayProtocol {
     String? excludeInstanceId,
     required void Function(Map<String, dynamic> payload) sendJson,
     void Function(List<Map<String, dynamic>> instances)? onInstancesUpdated,
+    void Function(List<RemoteInstanceInfo> instances)? onTypedInstancesUpdated,
     void Function(Map<String, dynamic> chunkEvent)? onChunkReceived,
   }) {
     if (raw is! String) return;
@@ -106,6 +108,9 @@ abstract final class RemoteRelayProtocol {
               .where((e) => excluded == null || e['instanceId']?.toString() != excluded)
               .toList();
           onInstancesUpdated?.call(list);
+          if (onTypedInstancesUpdated != null) {
+            onTypedInstancesUpdated(list.map(RemoteInstanceInfo.fromJson).toList());
+          }
         } else if (type == 'chunk') {
           onChunkReceived?.call(data);
         }

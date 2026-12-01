@@ -130,6 +130,42 @@ class PerformanceOverlayConfig {
     this.sanitizeLogs = true,
   });
 
+  /// Preset opinionado para monitoramento remoto seguro (overlay visual apenas em
+  /// debug/profile, modo headless em release, sanitização ativa e conexão opcional pós-login).
+  factory PerformanceOverlayConfig.remote({
+    required String appName,
+    String? instanceId,
+    String? userName,
+    String? deviceName,
+    String? appVersion,
+    required String? relayUrl,
+    required String? relayKey,
+    bool connectRelay = true,
+    bool enabled = kDebugMode || kProfileMode,
+    bool enableDevBridge = kDebugMode,
+    bool sanitizeLogs = true,
+    bool startExpanded = false,
+  }) {
+    final canConnect = connectRelay &&
+        relayUrl != null &&
+        relayUrl.isNotEmpty &&
+        relayKey != null &&
+        relayKey.isNotEmpty;
+    return PerformanceOverlayConfig(
+      enabled: enabled,
+      enableDevBridge: enableDevBridge,
+      startExpanded: startExpanded,
+      appName: appName,
+      instanceId: instanceId,
+      userName: userName,
+      deviceName: deviceName,
+      appVersion: appVersion,
+      remoteRelayUrl: canConnect ? relayUrl : null,
+      remoteRelayKey: canConnect ? relayKey : null,
+      sanitizeLogs: sanitizeLogs,
+    );
+  }
+
   PerformanceOverlayConfig copyWith({
     bool? enabled,
     bool? showFps,

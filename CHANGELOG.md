@@ -7,6 +7,21 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [0.3.0] - 2026-12-01
+
+### Adicionado
+- **Contrato Padrão de Integração (`PerformanceOverlayConfig.remote`, `RemoteInstanceInfo`, `generateInstanceId`)**:
+  - Novo preset `PerformanceOverlayConfig.remote(...)` com defaults seguros travados (`enabled: kDebugMode || kProfileMode`, `enableDevBridge: kDebugMode`, `sanitizeLogs: true`) e parâmetro `connectRelay` para padronizar conexão pós-login e desconexão no logout.
+  - Novo helper `PerformanceMonitorService.generateInstanceId({prefix})` baseado em `Random.secure()` (usado também como padrão interno).
+  - Novo modelo tipado `RemoteInstanceInfo` e callback `onTypedInstancesUpdated` + parâmetro `excludeMonitor` em `PerformanceRemoteRelay` (`io`, `web`, `stub`), mantendo retrocompatibilidade total com `onInstancesUpdated`.
+  - Documentação oficial do contrato em `docs/integration_contract.md` e atualização do `README.md`.
+
+### Segurança
+- Exigência de `wss://` fora de loopback em `kReleaseMode` (`RemoteRelayProtocol.buildUri`) sem loop de reconexão em `ArgumentError`.
+- Ampliação de `sanitizeText` (`Cookie`, `Set-Cookie`, `jwt`, `session_id`, `signature`, blocos `PRIVATE KEY`, parada em `&`) e adição de `sanitizeRoute` para query strings sensíveis nas rotas.
+
+---
+
 ## [0.2.2] - 2026-12-01
 
 ### Adicionado
