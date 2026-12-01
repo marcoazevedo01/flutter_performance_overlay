@@ -24,7 +24,7 @@ void main() {
     test('PerformanceNetworkTracker.track measures async execution duration', () async {
       final tracker = PerformanceNetworkTracker();
       final result = await PerformanceNetworkTracker.track(() async {
-        await Future.delayed(const Duration(milliseconds: 20));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
         return 42;
       });
 
@@ -36,7 +36,7 @@ void main() {
     test('PerformanceHttpClient intercepts requests and records latency', () async {
       final tracker = PerformanceNetworkTracker();
       final mockClient = MockClient((request) async {
-        await Future.delayed(const Duration(milliseconds: 15));
+        await Future<void>.delayed(const Duration(milliseconds: 15));
         return http.Response('{"ok": true}', 200);
       });
 

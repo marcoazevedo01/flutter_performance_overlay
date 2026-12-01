@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:js_interop';
 
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+
+import 'memory_reader_metadata.dart';
 
 @JS('document.title')
 external String? get _documentTitle;
@@ -63,33 +63,16 @@ Future<Map<String, String?>> getPlatformAppMetadata() async {
         .get(Uri.base.resolve('version.json'))
         .timeout(const Duration(seconds: 3));
     if (resp.statusCode == 200) {
-      final json = jsonDecode(resp.body);
-      if (json is Map) {
-        final name = json['app_name']?.toString().trim();
-        final ver = json['version']?.toString().trim();
-        final build = json['build_number']?.toString().trim();
-        if (name != null && name.isNotEmpty) appName = name;
-        if (ver != null && ver.isNotEmpty) {
-          appVersion = (build != null && build.isNotEmpty) ? '$ver+$build' : ver;
-        }
-      }
+      final (name, ver) = parseVersionJsonMetadata(resp.body);
+      if (name != null) appName = name;
+      if (ver != null) appVersion = ver;
     }
   } catch (_) {}
 
   if (appVersion == null) {
-    try {
-      const channel = MethodChannel('dev.fluttercommunity.plus/package_info');
-      final info = await channel.invokeMapMethod<String, dynamic>('getAll');
-      if (info != null) {
-        final name = info['appName']?.toString().trim();
-        final ver = info['version']?.toString().trim();
-        final build = info['buildNumber']?.toString().trim();
-        if (appName == null && name != null && name.isNotEmpty) appName = name;
-        if (ver != null && ver.isNotEmpty) {
-          appVersion = (build != null && build.isNotEmpty) ? '$ver+$build' : ver;
-        }
-      }
-    } catch (_) {}
+    final (name, ver) = await readPackageInfoChannelMetadata();
+    appName ??= name;
+    appVersion ??= ver;
   }
 
   return {

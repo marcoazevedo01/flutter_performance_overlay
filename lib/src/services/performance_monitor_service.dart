@@ -157,7 +157,7 @@ class PerformanceMonitorService {
 
   /// Gera um identificador de instância criptograficamente seguro (12 bytes aleatórios).
   static String generateInstanceId({String prefix = 'app'}) {
-    final cleanedPrefix = prefix.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_').trim();
+    final cleanedPrefix = prefix.replaceAll(RegExp('[^a-zA-Z0-9_-]'), '_').trim();
     final safePrefix = cleanedPrefix.isEmpty ? 'app' : cleanedPrefix;
     final rng = Random.secure();
     final hex = List<int>.generate(12, (_) => rng.nextInt(256))

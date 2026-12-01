@@ -75,7 +75,7 @@ class PerformanceMcpServer {
           'result': {
             'protocolVersion': '2024-11-05',
             'capabilities': {
-              'tools': {},
+              'tools': <String, dynamic>{},
             },
             'serverInfo': {
               'name': 'flutter-performance-mcp-server',
@@ -96,7 +96,7 @@ class PerformanceMcpServer {
                     'Obtém as métricas de desempenho ao vivo do app Flutter em execução (FPS, UI/GPU build time, RAM, Delta RAM, Rota e Rebuilds).',
                 'inputSchema': {
                   'type': 'object',
-                  'properties': {},
+                  'properties': <String, dynamic>{},
                 },
               },
               {
@@ -105,7 +105,7 @@ class PerformanceMcpServer {
                     'Audita a performance recente do app Flutter e retorna anomalias diagnosticadas (queda de FPS, Jank excessivo, gargalos de UI/GPU, congelamento de Event Loop e suspeitas de vazamento de memória).',
                 'inputSchema': {
                   'type': 'object',
-                  'properties': {},
+                  'properties': <String, dynamic>{},
                 },
               },
               {
@@ -114,7 +114,7 @@ class PerformanceMcpServer {
                     'Lista o ranking dos widgets que mais sofreram reconstruções (rebuilds) na árvore de componentes para identificar componentes com rebuild excessivo.',
                 'inputSchema': {
                   'type': 'object',
-                  'properties': {},
+                  'properties': <String, dynamic>{},
                 },
               },
               {
@@ -138,7 +138,7 @@ class PerformanceMcpServer {
                     'Zera os contadores de rebuilds e histórico de métricas no app para iniciar uma nova medição pontual.',
                 'inputSchema': {
                   'type': 'object',
-                  'properties': {},
+                  'properties': <String, dynamic>{},
                 },
               },
             ],

@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [0.3.1] - 2026-12-01
+
+### Refatorado
+- **Eliminação de Duplicação em `remote_relay` e `memory_reader`**:
+  - Extraída classe base compartilhada `PerformanceRemoteRelayBase` (`remote_relay_base.dart`), mantendo `remote_relay_io.dart` e `remote_relay_web.dart` restritos ao transporte WebSocket.
+  - Extraído parser compartilhado de metadados (`memory_reader_metadata.dart`) para `version.json` e `package_info` entre IO e Web.
+
+### Qualidade e Análise Estática
+- Adicionado `analysis_options.yaml` estrito (`strict-casts`, `strict-inference`, `strict-raw-types`, `dead_code: error`, `cancel_subscriptions`, `close_sinks`).
+- Aplicadas correções de tipagem explícita e lints em `perf_mcp_server.dart`, `remote_relay_protocol.dart`, `performance_monitor_service.dart` e testes.
+
+---
+
 ## [0.3.0] - 2026-12-01
 
 ### Adicionado

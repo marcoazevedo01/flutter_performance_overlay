@@ -1,7 +1,6 @@
-import 'dart:convert';
 import 'dart:io' show Directory, File, Platform, ProcessInfo, pid;
 
-import 'package:flutter/services.dart';
+import 'memory_reader_metadata.dart';
 
 double? _cachedBaselineMb;
 
@@ -58,34 +57,17 @@ Future<Map<String, String?>> getPlatformAppMetadata() async {
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final versionFile = File('$exeDir/data/flutter_assets/version.json');
     if (await versionFile.exists()) {
-      final json = jsonDecode(await versionFile.readAsString());
-      if (json is Map) {
-        final name = json['app_name']?.toString().trim();
-        final ver = json['version']?.toString().trim();
-        final build = json['build_number']?.toString().trim();
-        if (name != null && name.isNotEmpty) appName = name;
-        if (ver != null && ver.isNotEmpty) {
-          appVersion = (build != null && build.isNotEmpty) ? '$ver+$build' : ver;
-        }
-      }
+      final (name, ver) = parseVersionJsonMetadata(await versionFile.readAsString());
+      if (name != null) appName = name;
+      if (ver != null) appVersion = ver;
     }
   } catch (_) {}
 
   // 2. Fallback para Android/iOS/macOS via canal padrão do package_info_plus (se presente no app)
   if (appVersion == null) {
-    try {
-      const channel = MethodChannel('dev.fluttercommunity.plus/package_info');
-      final info = await channel.invokeMapMethod<String, dynamic>('getAll');
-      if (info != null) {
-        final name = info['appName']?.toString().trim();
-        final ver = info['version']?.toString().trim();
-        final build = info['buildNumber']?.toString().trim();
-        if (appName == null && name != null && name.isNotEmpty) appName = name;
-        if (ver != null && ver.isNotEmpty) {
-          appVersion = (build != null && build.isNotEmpty) ? '$ver+$build' : ver;
-        }
-      }
-    } catch (_) {}
+    final (name, ver) = await readPackageInfoChannelMetadata();
+    appName ??= name;
+    appVersion ??= ver;
   }
 
   // 3. Fallback em desenvolvimento lendo pubspec.yaml local

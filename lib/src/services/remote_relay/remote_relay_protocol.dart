@@ -103,8 +103,8 @@ abstract final class RemoteRelayProtocol {
               ? excludeInstanceId
               : null;
           final list = (data['list'] as List)
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
+              .whereType<Map<dynamic, dynamic>>()
+              .map(Map<String, dynamic>.from)
               .where((e) => excluded == null || e['instanceId']?.toString() != excluded)
               .toList();
           onInstancesUpdated?.call(list);

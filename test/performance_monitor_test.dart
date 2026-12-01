@@ -187,9 +187,7 @@ void main() {
       debugPrint = (String? message, {int? wrapWidth}) {
         forwardedLogs.add(message);
       };
-      FlutterError.onError = (FlutterErrorDetails details) {
-        forwardedErrors.add(details);
-      };
+      FlutterError.onError = forwardedErrors.add;
 
       final stubDebugPrint = debugPrint;
       final stubFlutterError = FlutterError.onError;
@@ -238,9 +236,9 @@ void main() {
       expect(firstChunk['appName'], 'SupraHelpTest');
       expect(firstChunk['instanceId'], service.instanceId);
       expect(firstChunk['currentMetrics'], isA<Map<String, dynamic>>());
-      expect(firstChunk['samples'], isA<List>());
-      expect((firstChunk['samples'] as List), isNotEmpty);
-      expect(firstChunk['diagnostics'], isA<List>());
+      expect(firstChunk['samples'], isA<List<dynamic>>());
+      expect(firstChunk['samples'] as List<dynamic>, isNotEmpty);
+      expect(firstChunk['diagnostics'], isA<List<dynamic>>());
       expect(firstChunk['rebuilds'], isA<Map<String, dynamic>>());
 
       final firstLogs = firstChunk['logs'] as List;
@@ -261,8 +259,8 @@ void main() {
 
       // Segundo chunk deve ter logs e erros drenados (vazios)
       final secondChunk = chunks[1];
-      expect((secondChunk['logs'] as List), isEmpty);
-      expect((secondChunk['errors'] as List), isEmpty);
+      expect(secondChunk['logs'] as List, isEmpty);
+      expect(secondChunk['errors'] as List, isEmpty);
 
       // Dupla chamada de startStreaming não deve criar loop nem perder referência original
       final secondStreamChunks = <Map<String, dynamic>>[];
@@ -306,6 +304,7 @@ void main() {
       debugPrint('Log antes do stream');
 
       service.runZonedWithLogCapture(() {
+        // ignore: avoid_print
         print('Log via print direto');
         debugPrint('Log via debugPrint na zone');
       });
@@ -338,7 +337,7 @@ void main() {
     });
 
     test('Process baseline memory persists across Hot Restart simulation and resets on clearHistory', () {
-      addTearDown(() => resetProcessBaselineMemoryMb());
+      addTearDown(resetProcessBaselineMemoryMb);
 
       resetProcessBaselineMemoryMb(100.0);
       expect(getOrSetProcessBaselineMemoryMb(140.0), 100.0);
@@ -387,7 +386,7 @@ void main() {
               'intervalSec': 1,
             }));
             if (!firstRegistered.isCompleted) firstRegistered.complete();
-            await Future.delayed(const Duration(milliseconds: 50));
+            await Future<void>.delayed(const Duration(milliseconds: 50));
             await ws.close();
           } else if (currentConn >= 2) {
             receivedOnReconnect.add(msg);
@@ -423,7 +422,7 @@ void main() {
 
       relay.connect();
       await firstRegistered.future.timeout(const Duration(seconds: 3));
-      await Future.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
       // Gera log enquanto o relay está desconectado aguardando reconnectDelay
       debugPrint('Log durante queda 4G');
@@ -457,6 +456,7 @@ void main() {
           await req.response.close();
           return;
         }
+        // ignore: close_sinks
         final ws = await WebSocketTransformer.upgrade(req);
         ws.listen(
           (raw) {
@@ -484,7 +484,7 @@ void main() {
         HttpOverrides.global = prevOverrides;
       });
 
-      await Future.delayed(const Duration(milliseconds: 50));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(registered.isCompleted, isFalse);
 
       service.updateMetadata(userName: 'Marco');
