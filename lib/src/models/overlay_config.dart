@@ -75,6 +75,9 @@ class PerformanceOverlayConfig {
   /// Nome da aplicação hospedeira para identificação no monitoramento remoto.
   final String? appName;
 
+  /// Identificador único opcional da instância para o monitoramento remoto.
+  final String? instanceId;
+
   /// Nome opcional do usuário ativo.
   final String? userName;
 
@@ -118,6 +121,7 @@ class PerformanceOverlayConfig {
     this.backgroundColor = const Color(0xDD1E1E1E),
     this.fontSize = 11.0,
     this.appName,
+    this.instanceId,
     this.userName,
     this.deviceName,
     this.appVersion,
@@ -151,6 +155,7 @@ class PerformanceOverlayConfig {
     Color? backgroundColor,
     double? fontSize,
     String? appName,
+    String? instanceId,
     String? userName,
     String? deviceName,
     String? appVersion,
@@ -183,6 +188,7 @@ class PerformanceOverlayConfig {
       backgroundColor: backgroundColor ?? this.backgroundColor,
       fontSize: fontSize ?? this.fontSize,
       appName: appName ?? this.appName,
+      instanceId: instanceId ?? this.instanceId,
       userName: userName ?? this.userName,
       deviceName: deviceName ?? this.deviceName,
       appVersion: appVersion ?? this.appVersion,

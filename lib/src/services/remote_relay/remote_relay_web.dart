@@ -16,6 +16,7 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
   final String relayUrl;
   final String? relayKey;
   final String? authToken;
+  final String? excludeInstanceId;
   final PerformanceMonitorService? monitorService;
   final bool isInspector;
   final Duration reconnectDelay;
@@ -37,6 +38,7 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
     required this.relayUrl,
     this.relayKey,
     this.authToken,
+    this.excludeInstanceId,
     this.monitorService,
     this.isInspector = false,
     this.reconnectDelay = const Duration(seconds: 5),
@@ -158,6 +160,7 @@ class PerformanceRemoteRelay with WidgetsBindingObserver {
             raw: data,
             monitor: monitorService,
             isInspector: isInspector,
+            excludeInstanceId: excludeInstanceId,
             sendJson: _send,
             onInstancesUpdated: onInstancesUpdated,
             onChunkReceived: onChunkReceived,

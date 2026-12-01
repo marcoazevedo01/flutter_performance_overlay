@@ -6,6 +6,7 @@ class PerformanceRemoteRelay {
   final String relayUrl;
   final String? relayKey;
   final String? authToken;
+  final String? excludeInstanceId;
   final PerformanceMonitorService? monitorService;
   final bool isInspector;
   final Duration reconnectDelay;
@@ -17,6 +18,7 @@ class PerformanceRemoteRelay {
     required this.relayUrl,
     this.relayKey,
     this.authToken,
+    this.excludeInstanceId,
     this.monitorService,
     this.isInspector = false,
     this.reconnectDelay = const Duration(seconds: 5),

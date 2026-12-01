@@ -58,6 +58,7 @@ abstract final class RemoteRelayProtocol {
     required dynamic raw,
     PerformanceMonitorService? monitor,
     required bool isInspector,
+    String? excludeInstanceId,
     required void Function(Map<String, dynamic> payload) sendJson,
     void Function(List<Map<String, dynamic>> instances)? onInstancesUpdated,
     void Function(Map<String, dynamic> chunkEvent)? onChunkReceived,
@@ -71,9 +72,13 @@ abstract final class RemoteRelayProtocol {
 
       if (isInspector) {
         if (type == 'instances' && data['list'] is List) {
+          final excluded = (excludeInstanceId != null && excludeInstanceId.isNotEmpty)
+              ? excludeInstanceId
+              : null;
           final list = (data['list'] as List)
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
+              .where((e) => excluded == null || e['instanceId']?.toString() != excluded)
               .toList();
           onInstancesUpdated?.call(list);
         } else if (type == 'chunk') {

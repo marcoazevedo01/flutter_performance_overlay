@@ -51,6 +51,7 @@ class _PerformanceOverlayWidgetState extends State<PerformanceOverlayWidget> {
         enableDevBridge: widget.config.enableDevBridge,
         devBridgePort: widget.config.devBridgePort,
         appName: widget.config.appName ?? 'FlutterApp',
+        instanceId: widget.config.instanceId,
         userName: widget.config.userName,
         deviceName: widget.config.deviceName,
         appVersion: widget.config.appVersion,

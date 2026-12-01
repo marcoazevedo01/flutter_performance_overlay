@@ -32,6 +32,33 @@ void main() {
       );
       expect(RemoteRelayProtocol.buildAuthPayload(), isNull);
     });
+
+    test('handleMessage filters out excludeInstanceId when isInspector is true', () {
+      List<Map<String, dynamic>>? received;
+      RemoteRelayProtocol.handleMessage(
+        raw: jsonEncode({
+          'type': 'instances',
+          'list': [
+            {'instanceId': 'panel-self', 'appName': 'SupraHelp'},
+            {'instanceId': 'web-client-1', 'appName': 'SupraVendas'},
+          ],
+        }),
+        isInspector: true,
+        excludeInstanceId: 'panel-self',
+        sendJson: (_) {},
+        onInstancesUpdated: (list) => received = list,
+      );
+
+      expect(received, isNotNull);
+      expect(received!.length, 1);
+      expect(received!.first['instanceId'], 'web-client-1');
+    });
+
+    test('OverlayConfig preserves instanceId and supports copyWith', () {
+      const config = PerformanceOverlayConfig(instanceId: 'panel-123');
+      expect(config.instanceId, 'panel-123');
+      expect(config.copyWith(instanceId: 'panel-456').instanceId, 'panel-456');
+    });
   });
 
   group('Log & Error Sanitization Tests', () {

@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [0.2.1] - 2026-12-01
+
+### Adicionado
+- **Controle de `instanceId` e Filtro de Auto-exclusão no Modo Inspetor (`PerformanceOverlayConfig`, `PerformanceRemoteRelay`)**:
+  - Novo parâmetro opcional `instanceId` em `PerformanceOverlayConfig` (com suporte a `copyWith`), repassado ao `PerformanceMonitorService` criado pelo `PerformanceOverlayWidget`.
+  - Novo parâmetro `excludeInstanceId` em `PerformanceRemoteRelay` (`io`, `web`, `stub`) e `RemoteRelayProtocol.handleMessage` para filtrar a própria instância na listagem recebida pelo painel inspetor.
+
+### Corrigido
+- **Captura de Logs, Buffering de Chunks e Sanitização (`PerformanceMonitorService`, `PerformanceDevBridge`)**:
+  - Melhorias na captura segura de logs (`debugPrint` / hooks), acumulação de chunks entre ciclos de polling e ampliação das regras de sanitização para tokens e senhas.
+
+---
+
 ## [0.2.0] - 2026-11-18
 
 ### Segurança e Alterações
