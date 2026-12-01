@@ -89,7 +89,15 @@ class _PerformanceOverlayWidgetState extends State<PerformanceOverlayWidget> {
         widget.config.appVersion != oldWidget.config.appVersion) {
       _service.updateMetadata(
         userName: widget.config.userName,
+        clearUserName: widget.config.userName == null && oldWidget.config.userName != null,
         appVersion: widget.config.appVersion,
+      );
+    }
+    if (widget.config.remoteRelayUrl != oldWidget.config.remoteRelayUrl ||
+        widget.config.remoteRelayKey != oldWidget.config.remoteRelayKey) {
+      _service.configureRemoteRelay(
+        relayUrl: widget.config.remoteRelayUrl,
+        relayKey: widget.config.remoteRelayKey,
       );
     }
   }

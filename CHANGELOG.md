@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ---
 
+## [0.2.2] - 2026-12-01
+
+### Adicionado
+- **Conexão Dinâmica ao Relay Remoto (`PerformanceMonitorService`, `PerformanceOverlayWidget`)**:
+  - Novo método `configureRemoteRelay` em `PerformanceMonitorService` e sincronização automática de `remoteRelayUrl`/`remoteRelayKey` em `PerformanceOverlayWidget.didUpdateWidget`, permitindo conectar somente após o login e desconectar automaticamente no logout.
+  - Suporte a `clearUserName` em `PerformanceMonitorService.updateMetadata` (acionado no `didUpdateWidget` quando `userName` volta a `null` no logout).
+
+---
+
 ## [0.2.1] - 2026-12-01
 
 ### Adicionado

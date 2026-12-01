@@ -60,10 +60,12 @@ class PerformanceMonitorService {
   final String? appVersion;
 
   /// URL WebSocket opcional de relay remoto privado.
-  final String? remoteRelayUrl;
+  String? get remoteRelayUrl => _remoteRelayUrl;
+  String? _remoteRelayUrl;
 
   /// Chave de autenticação opcional para o relay remoto.
-  final String? remoteRelayKey;
+  String? get remoteRelayKey => _remoteRelayKey;
+  String? _remoteRelayKey;
 
   /// Se deve redigir tokens, senhas e documentos em logs/erros antes de armazenar no chunk.
   final bool sanitizeLogs;
@@ -165,8 +167,8 @@ class PerformanceMonitorService {
     this.userName,
     this.deviceName,
     this.appVersion,
-    this.remoteRelayUrl,
-    this.remoteRelayKey,
+    String? remoteRelayUrl,
+    String? remoteRelayKey,
     this.sanitizeLogs = true,
   }) {
     this.instanceId = instanceId ??
@@ -188,15 +190,40 @@ class PerformanceMonitorService {
       );
     }
 
-    if (remoteRelayUrl != null && remoteRelayUrl!.isNotEmpty) {
+    configureRemoteRelay(relayUrl: remoteRelayUrl, relayKey: remoteRelayKey);
+
+    unawaited(_detectPlatformMetadata());
+  }
+
+  /// Configura, troca ou desconecta dinamicamente o relay remoto (ex.: após login/logout).
+  void configureRemoteRelay({String? relayUrl, String? relayKey}) {
+    if (_disposed) return;
+    final normalizedUrl = (relayUrl != null && relayUrl.isNotEmpty) ? relayUrl : null;
+    final normalizedKey = (relayKey != null && relayKey.isNotEmpty) ? relayKey : null;
+    if (_remoteRelay != null &&
+        _remoteRelayUrl == normalizedUrl &&
+        _remoteRelayKey == normalizedKey) {
+      return;
+    }
+
+    _remoteRelayUrl = normalizedUrl;
+    _remoteRelayKey = normalizedKey;
+
+    if (_remoteRelay != null) {
+      if (isStreaming) {
+        stopStreaming();
+      }
+      _remoteRelay?.dispose();
+      _remoteRelay = null;
+    }
+
+    if (normalizedUrl != null) {
       _remoteRelay = PerformanceRemoteRelay(
-        relayUrl: remoteRelayUrl!,
-        relayKey: remoteRelayKey,
+        relayUrl: normalizedUrl,
+        relayKey: normalizedKey,
         monitorService: this,
       )..connect();
     }
-
-    unawaited(_detectPlatformMetadata());
   }
 
   Future<void> _detectPlatformMetadata() async {
@@ -226,10 +253,15 @@ class PerformanceMonitorService {
     }
   }
 
-  /// Atualiza metadados dinâmicos (ex: usuário após login) e reenvia registro ao relay.
-  void updateMetadata({String? userName, String? appVersion}) {
+  /// Atualiza metadados dinâmicos (ex: usuário após login/logout) e reenvia registro ao relay.
+  void updateMetadata({String? userName, bool clearUserName = false, String? appVersion}) {
     bool changed = false;
-    if (userName != null && userName != _dynamicUserName) {
+    if (clearUserName) {
+      if (_dynamicUserName != null) {
+        _dynamicUserName = null;
+        changed = true;
+      }
+    } else if (userName != null && userName != _dynamicUserName) {
       _dynamicUserName = userName;
       changed = true;
     }

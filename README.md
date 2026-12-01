@@ -25,6 +25,7 @@ Um monitor de desempenho leve, desacoplado, arrastável e expansível para aplic
 - **Ponte Web & Automação com Agentes**: Exportação para `window.__flutterPerformanceMetrics` e ativador de acessibilidade CanvasKit `window.__enableFlutterSemantics()`.
 - **Dart VM Service Extensions (`ext.flutter_performance.*`)**: Registro nativo de métodos RPC na VM Dart para integração direta com Dart Tooling Daemon (DTD), Flutter DevTools e Dart MCP Server sem abrir portas de rede locais.
 - **Streaming Remoto Contínuo (Headless)**: Ativação e desativação sob demanda (`startStreaming` / `stopStreaming`) para capturar métricas, diagnósticos, `debugPrint` e exceções não tratadas em tempo real sem exibir o overlay visual ao usuário.
+- **Relay Remoto WebSocket (`PerformanceRemoteRelay`)**: Cliente nativo (IO e Web) com modo passivo *headless* e modo inspetor (`isInspector: true`), autenticação por header/frame, `instanceId` customizável, filtro `excludeInstanceId` para ocultar a própria instância, conexão dinâmica pós-login/logout (`configureRemoteRelay`) e sanitização automática de tokens e senhas (`sanitizeLogs: true`).
 - **Integração com Agentes de IA (MCP)**: Expõe tanto extensões nativas da VM quanto mini-servidor local HTTP para que assistentes (Antigravity, Cursor, Claude) inspecionem e diagnostiquem o app em tempo real.
 
 ---
@@ -121,26 +122,46 @@ final finalChunk = monitorService.stopStreaming();
 minhaApi.enviarTelemetria(finalChunk);
 ```
 
-### 4. Relay Remoto Seguro & Sanitização de Logs
+### 4. Relay Remoto Seguro, Conexão Pós-Login & Sanitização de Logs
 
-Para conectar o app a um relay WebSocket privado (`/perf-ws`) sem expor chaves na URL e com redação automática de credenciais/documentos nos logs (`sanitizeLogs: true` por padrão):
+Para conectar o app a um relay WebSocket privado (`/perf-ws`) sem expor chaves na URL, mantendo o overlay visual oculto em `--release` (modo *headless*) e redigindo automaticamente tokens/senhas nos logs (`sanitizeLogs: true` por padrão):
 
 ```dart
 const perfRelayKey = String.fromEnvironment('PERF_RELAY_KEY');
+final isLoggedIn = usuarioAtual != null;
 
 PerformanceOverlayWidget(
   config: PerformanceOverlayConfig(
-    enabled: kDebugMode || kProfileMode,
+    enabled: kDebugMode || kProfileMode, // Oculta badge visual em release, mantendo relay ativo
     enableDevBridge: kDebugMode, // Restrito a localhost/127.0.0.1
-    sanitizeLogs: true, // Redige Bearer, Authorization, tokens, senhas e CPF/CNPJ
-    remoteRelayUrl: perfRelayKey.isEmpty ? null : 'wss://socket.exemplo.com/perf-ws',
-    remoteRelayKey: perfRelayKey.isEmpty ? null : perfRelayKey,
+    sanitizeLogs: true, // Redige Bearer, Authorization, tokens, senhas, secret, apiKey e x-perf-key
+    appName: 'MeuApp',
+    instanceId: meuInstanceIdSessao,
+    userName: usuarioAtual?.nome,
+    // Conecta somente após o login e desconecta automaticamente ao voltar para null no logout
+    remoteRelayUrl: (isLoggedIn && perfRelayKey.isNotEmpty)
+        ? 'wss://socket.exemplo.com/perf-ws'
+        : null,
+    remoteRelayKey: (isLoggedIn && perfRelayKey.isNotEmpty) ? perfRelayKey : null,
   ),
   child: child!,
 );
 ```
 
-> Na Web ou em modo inspetor (`PerformanceRemoteRelay(..., isInspector: true, authToken: jwt)`), a autenticação é enviada no primeiro frame (`{"type": "auth", ...}`), nunca em query string (`?key=`).
+No painel inspetor (ex.: dashboard de suporte), use `isInspector: true` e `excludeInstanceId` para listar e capturar outras sessões sem exibir a própria instância do painel:
+
+```dart
+final relay = PerformanceRemoteRelay(
+  relayUrl: 'wss://socket.exemplo.com/perf-ws',
+  isInspector: true,
+  authToken: jwtSuporte,
+  excludeInstanceId: meuInstanceIdSessao,
+  onInstancesUpdated: (instances) => atualizarLista(instances),
+  onChunkReceived: (chunk) => processarTelemetria(chunk),
+)..connect();
+```
+
+> Na Web ou em modo inspetor, a autenticação é enviada no primeiro frame (`{"type": "auth", ...}`), nunca em query string (`?key=`). Em `PerformanceMonitorService`, também é possível reconfigurar ou encerrar a conexão programaticamente via `configureRemoteRelay(relayUrl: ..., relayKey: ...)`.
 
 ---
 

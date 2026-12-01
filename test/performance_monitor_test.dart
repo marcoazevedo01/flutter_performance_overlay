@@ -443,5 +443,63 @@ void main() {
         isTrue,
       );
     });
+
+    test('configureRemoteRelay connects after login with userName and disconnects on logout', () async {
+      final prevOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final registered = Completer<Map<String, dynamic>>();
+      final disconnected = Completer<void>();
+
+      server.listen((req) async {
+        if (!WebSocketTransformer.isUpgradeRequest(req)) {
+          req.response.statusCode = HttpStatus.notFound;
+          await req.response.close();
+          return;
+        }
+        final ws = await WebSocketTransformer.upgrade(req);
+        ws.listen(
+          (raw) {
+            final msg = jsonDecode(raw as String) as Map<String, dynamic>;
+            if (msg['type'] == 'register' && !registered.isCompleted) {
+              registered.complete(msg);
+            }
+          },
+          onDone: () {
+            if (!disconnected.isCompleted) disconnected.complete();
+          },
+        );
+      });
+
+      final service = PerformanceMonitorService(
+        enableDevBridge: false,
+        enableServiceExtensions: false,
+        appName: 'SupraHelp',
+        instanceId: 'help-dyn-1',
+      );
+
+      addTearDown(() async {
+        service.dispose();
+        await server.close(force: true);
+        HttpOverrides.global = prevOverrides;
+      });
+
+      await Future.delayed(const Duration(milliseconds: 50));
+      expect(registered.isCompleted, isFalse);
+
+      service.updateMetadata(userName: 'Marco');
+      service.configureRemoteRelay(
+        relayUrl: 'ws://127.0.0.1:${server.port}/perf-ws',
+        relayKey: 'k1',
+      );
+
+      final regMsg = await registered.future.timeout(const Duration(seconds: 3));
+      expect(regMsg['instanceId'], 'help-dyn-1');
+      expect(regMsg['userName'], 'Marco');
+
+      service.configureRemoteRelay(relayUrl: null, relayKey: null);
+      await disconnected.future.timeout(const Duration(seconds: 3));
+      expect(disconnected.isCompleted, isTrue);
+    });
   });
 }

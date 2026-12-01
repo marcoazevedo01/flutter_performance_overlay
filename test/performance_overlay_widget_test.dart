@@ -162,5 +162,69 @@ void main() {
       expect(tracker.totalRebuilds, 2);
       expect(tracker.rebuildsByWidget['TestWidget'], 2);
     });
+
+    testWidgets('didUpdateWidget updates metadata and remote relay config on service', (tester) async {
+      final service = PerformanceMonitorService(
+        enableDevBridge: false,
+        enableServiceExtensions: false,
+        appName: 'SupraHelp',
+        instanceId: 'help-1',
+      );
+      addTearDown(service.dispose);
+
+      // 1. Pré-login: sem remoteRelayUrl
+      await tester.pumpWidget(
+        buildTestApp(
+          service: service,
+          config: const PerformanceOverlayConfig(
+            enabled: false,
+            enableDevBridge: false,
+            appName: 'SupraHelp',
+            instanceId: 'help-1',
+          ),
+        ),
+      );
+      expect(service.remoteRelayUrl, isNull);
+      expect(service.effectiveUserName, isNull);
+
+      // 2. Pós-login: preenche userName e remoteRelayUrl
+      await tester.pumpWidget(
+        buildTestApp(
+          service: service,
+          config: const PerformanceOverlayConfig(
+            enabled: false,
+            enableDevBridge: false,
+            appName: 'SupraHelp',
+            instanceId: 'help-1',
+            userName: 'Marco',
+            remoteRelayUrl: 'ws://127.0.0.1:1/perf-ws',
+            remoteRelayKey: 'k1',
+          ),
+        ),
+      );
+      expect(service.effectiveUserName, 'Marco');
+      expect(service.remoteRelayUrl, 'ws://127.0.0.1:1/perf-ws');
+      expect(service.remoteRelayKey, 'k1');
+
+      // 3. Logout: remoteRelayUrl volta para null
+      await tester.pumpWidget(
+        buildTestApp(
+          service: service,
+          config: const PerformanceOverlayConfig(
+            enabled: false,
+            enableDevBridge: false,
+            appName: 'SupraHelp',
+            instanceId: 'help-1',
+          ),
+        ),
+      );
+      expect(service.effectiveUserName, isNull);
+      expect(service.remoteRelayUrl, isNull);
+      expect(service.remoteRelayKey, isNull);
+
+      service.dispose();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 9));
+    });
   });
 }
